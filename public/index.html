@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sipariş Paneli</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f1; --surface: #ffffff; --surface2: #f0efe9;
+    --border: #e2e0d8; --border2: #ccc9bc; --text: #1a1917;
+    --text2: #6b6860; --text3: #9b9890; --ty: #F27A1A;
+    --hb: #ff6000; --tm: #3869F4; --green: #16a34a;
+    --green-bg: #f0fdf4; --green-text: #15803d; --amber: #d97706;
+    --amber-bg: #fffbeb; --amber-text: #b45309; --blue: #2563eb;
+    --blue-bg: #eff6ff; --blue-text: #1d4ed8; --gray-bg: #f3f4f6;
+    --gray-text: #6b7280; --red: #dc2626; --red-bg: #fef2f2;
+    --red-text: #b91c1c; --radius: 10px; --radius-sm: 6px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .header-left h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-left p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px; font-weight: 500; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text); cursor: pointer; transition: background 0.12s; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-primary:hover { background: #333; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .view { display: none; } .view.active { display: block; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .stat-value.blue { color: var(--blue); } .stat-value.amber { color: var(--amber); } .stat-value.green { color: var(--green); }
+  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .filter-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; background: var(--surface); color: var(--text2); transition: all 0.12s; }
+  .filter-chip:hover { border-color: var(--border2); color: var(--text); }
+  .filter-chip.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-size: 11px; font-weight: 600; color: var(--text2); text-align: left; padding: 10px 14px; background: var(--surface2); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; }
+  tbody td { font-size: 13px; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fafaf8; }
+  .cell-platform { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+  .plat-ty { background: #fff4ec; color: #c05400; } .plat-hb { background: #fff1eb; color: #cc4200; } .plat-tm { background: #eef2ff; color: #2a4fd4; }
+  .plat-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .cell-status { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
+  .s-new { background: var(--blue-bg); color: var(--blue-text); } .s-prep { background: var(--amber-bg); color: var(--amber-text); }
+  .s-cargo { background: var(--green-bg); color: var(--green-text); } .s-delivered { background: var(--gray-bg); color: var(--gray-text); }
+  .cell-product { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell-id { font-size: 11px; color: var(--text3); font-family: monospace; }
+  .cell-cargo { font-size: 12px; font-family: monospace; color: var(--text2); }
+  .cell-price { font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .empty { text-align: center; padding: 40px; color: var(--text2); }
+  .empty p { margin-bottom: 6px; font-size: 14px; } .empty small { font-size: 12px; color: var(--text3); }
+  .setup-grid { display: grid; gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card-desc { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.5; }
+  .platform-indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--text2); }
+  .form-group input, .form-group select { padding: 8px 10px; font-size: 13px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--text); }
+  .form-group.full { grid-column: 1 / -1; }
+  .notice { font-size: 12px; color: var(--text2); background: var(--surface2); border-left: 3px solid var(--border2); padding: 10px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin-top: 10px; line-height: 1.5; }
+  .notice strong { color: var(--text); } .notice a { color: var(--blue); text-decoration: none; }
+  .conn-status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 13px; }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border2); }
+  .conn-dot.on { background: var(--green); } .conn-label { flex: 1; font-weight: 500; } .conn-text { font-size: 12px; color: var(--text2); }
+  .temu-add { display: grid; gap: 10px; } .temu-add .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .loading-row td { text-align: center; padding: 32px; color: var(--text2); font-size: 13px; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--text2); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-banner { background: var(--red-bg); border: 1px solid #fca5a5; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--red-text); margin-bottom: 12px; display: none; }
+  .error-banner.show { display: block; }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .temu-add .form-grid { grid-template-columns: 1fr 1fr; }
+    thead th:nth-child(4), tbody td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>📦 Sipariş Paneli</h1>
+      <p id="last-update">Yükleniyor...</p>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-sm" onclick="loadAllOrders()">↻ Yenile</button>
+      <button class="btn btn-sm" onclick="showView('setup')">⚙ Ayarlar</button>
+    </div>
+  </div>
+
+  <div class="view active" id="view-orders">
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Toplam</div><div class="stat-value" id="s-total">—</div><div class="stat-sub">sipariş</div></div>
+      <div class="stat"><div class="stat-label">Yeni</div><div class="stat-value blue" id="s-new">—</div><div class="stat-sub">işlem bekliyor</div></div>
+      <div class="stat"><div class="stat-label">Hazırlanıyor</div><div class="stat-value amber" id="s-prep">—</div><div class="stat-sub">hazırlanıyor</div></div>
+      <div class="stat"><div class="stat-label">Kargoda</div><div class="stat-value green" id="s-cargo">—</div><div class="stat-sub">yolda</div></div>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-chip active" onclick="setFilter('all',this)">Tümü</span>
+      <span class="filter-chip" onclick="setFilter('Trendyol',this)"><span class="chip-dot" style="background:var(--ty)"></span> Trendyol</span>
+      <span class="filter-chip" onclick="setFilter('Hepsiburada',this)"><span class="chip-dot" style="background:var(--hb)"></span> Hepsiburada</span>
+      <span class="filter-chip" onclick="setFilter('Temu',this)"><span class="chip-dot" style="background:var(--tm)"></span> Temu</span>
+      <span class="filter-chip" onclick="setFilter('new',this)">Yeni</span>
+      <span class="filter-chip" onclick="setFilter('prep',this)">Hazırlanıyor</span>
+      <span class="filter-chip" onclick="setFilter('cargo',this)">Kargoda</span>
+    </div>
+    <div id="error-banner" class="error-banner"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Tarih</th>
+            <th style="width:110px">Platform</th>
+            <th>Ürün</th>
+            <th style="width:140px">Kargo / Sipariş No</th>
+            <th style="width:90px">Tutar</th>
+            <th style="width:110px">Durum</th>
+          </tr>
+        </thead>
+        <tbody id="orders-body">
+          <tr class="loading-row"><td colspan="6"><span class="spinner"></span> Siparişler yükleniyor...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:20px;">
+      <div class="card">
+        <div class="card-title"><span class="platform-indicator" style="background:var(--tm)"></span> Temu — Kargo takip kodu ile sipariş ekle</div>
+        <div class="card-desc">Temu siparişlerinizi kargo takip kodu ile buradan ekleyebilirsiniz.</div>
+        <div class="temu-add">
+          <div class="form-grid">
+            <div class="form-group"><label>Kargo Takip Kodu</label><input type="text" id="t-cargo" placeholder="örn. 12345678901234" /></div>
+            <div class="form-group"><label>Ürün Adı</label><input type="text" id="t-product" placeholder="Ürün adını girin" /></div>
+            <div class="form-group"><label>Tutar (₺)</label><input type="number" id="t-price" placeholder="0" min="0" step="0.01" /></div>
+          </div>
+          <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group"><label>Tarih</label><input type="date" id="t-date" /></div>
+            <div class="form-group"><label>Durum</label>
+              <select id="t-status">
+                <option value="new">Yeni</option>
+                <option value="prep">Hazırlanıyor</option>
+                <option value="cargo">Kargoda</option>
+                <option value="delivered">Teslim edildi</option>
+              </select>
+            </div>
+          </div>
+          <div><button class="btn btn-primary" onclick="addTemuOrder()">+ Temu Siparişi Ekle</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-setup">
+    <button class="btn btn-sm" style="margin-bottom:16px;" onclick="showView('orders')">← Siparişlere dön</button>
+    <div class="setup-grid">
+      <div class="card">
+        <div class="card-title"><span class="platform-indicator" style="background:var(--ty)"></span> Trendyol API Bağlantısı</div>
+        <div class="card-desc">Trendyol Satıcı Paneli → Hesap Bilgilerim → Entegrasyon Bilgileri bölümünden alabilirsiniz.</div>
+        <div class="conn-status"><span class="conn-dot" id="ty-dot"></span><span class="conn-label">Trendyol</span><span class="conn-text" id="ty-conn-text">Bağlı değil</span></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Satıcı ID</label><input type="text" id="ty-sid" placeholder="12345678" /></div>
+          <div class="form-group"><label>API Key</label><input type="text" id="ty-key" placeholder="api-key" /></div>
+          <div class="form-group full"><label>API Secret</label><input type="password" id="ty-secret" placeholder="api-secret" /></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="saveTY()">Kaydet ve Bağlan</button>
+          <button class="btn" onclick="clearTY()">Temizle</button>
+        </div>
+        <div class="notice"><strong>Nasıl alınır?</strong><br>1. <a href="https://partner.trendyol.com" target="_blank">partner.trendyol.com</a>'a giriş yapın<br>2. Sağ üst → Hesap Bilgilerim → Entegrasyon Bilgileri<br>3. API Key ve Secret'ı kopyalayın</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="platform-indicator" style="background:var(--hb)"></span> Hepsiburada API Bağlantısı</div>
+        <div class="card-desc">Hepsiburada Merchant Center'dan API bilgilerinizi alabilirsiniz.</div>
+        <div class="conn-status"><span class="conn-dot" id="hb-dot"></span><span class="conn-label">Hepsiburada</span><span class="conn-text" id="hb-conn-text">Bağlı değil</span></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Kullanıcı Adı / Merchant ID</label><input type="text" id="hb-user" placeholder="kullanici@email.com" /></div>
+          <div class="form-group"><label>API Key</label><input type="password" id="hb-key" placeholder="api-key" /></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="saveHB()">Kaydet ve Bağlan</button>
+          <button class="btn" onclick="clearHB()">Temizle</button>
+        </div>
+        <div class="notice"><strong>Nasıl alınır?</strong><br>1. <a href="https://merchant.hepsiburada.com" target="_blank">merchant.hepsiburada.com</a>'a giriş yapın<br>2. Hesap Ayarları → Entegrasyon Bilgileri<br>3. Kullanıcı adı ve API Key'i kopyalayın</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="platform-indicator" style="background:var(--tm)"></span> Temu — Manuel Giriş</div>
+        <div class="card-desc">Temu bireysel satıcılara API erişimi sunmuyor. Sipariş ekranından kargo takip kodu ile manuel olarak ekleyebilirsiniz.</div>
+        <button class="btn" onclick="showView('orders')">Sipariş ekle →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var ALL_ORDERS=[],TEMU_ORDERS=[],FILTER='all';
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function load(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+(function init(){
+  var ty=load('ty');
+  if(ty){document.getElementById('ty-sid').value=ty.sellerId||'';document.getElementById('ty-key').value=ty.apiKey||'';document.getElementById('ty-secret').value=ty.apiSecret||'';setConnStatus('ty',true);}
+  var hb=load('hb');
+  if(hb){document.getElementById('hb-user').value=hb.username||'';document.getElementById('hb-key').value=hb.apiKey||'';setConnStatus('hb',true);}
+  TEMU_ORDERS=load('temu_orders')||[];
+  document.getElementById('t-date').value=new Date().toISOString().split('T')[0];
+  loadAllOrders();
+})();
+function showView(v){document.getElementById('view-orders').classList.toggle('active',v==='orders');document.getElementById('view-setup').classList.toggle('active',v==='setup');}
+function setConnStatus(p,c){var dot=document.getElementById(p+'-dot');var txt=document.getElementById(p+'-conn-text');if(c){dot.classList.add('on');txt.textContent='Bağlı ✓';}else{dot.classList.remove('on');txt.textContent='Bağlı değil';}}
+function saveTY(){var sid=document.getElementById('ty-sid').value.trim();var key=document.getElementById('ty-key').value.trim();var sec=document.getElementById('ty-secret').value.trim();if(!sid||!key||!sec){alert('Lütfen tüm Trendyol bilgilerini doldurun.');return;}save('ty',{sellerId:sid,apiKey:key,apiSecret:sec});setConnStatus('ty',true);loadAllOrders();}
+function clearTY(){localStorage.removeItem('ty');document.getElementById('ty-sid').value='';document.getElementById('ty-key').value='';document.getElementById('ty-secret').value='';setConnStatus('ty',false);loadAllOrders();}
+function saveHB(){var user=document.getElementById('hb-user').value.trim();var key=document.getElementById('hb-key').value.trim();if(!user||!key){alert('Lütfen tüm Hepsiburada bilgilerini doldurun.');return;}save('hb',{username:user,apiKey:key});setConnStatus('hb',true);loadAllOrders();}
+function clearHB(){localStorage.removeItem('hb');document.getElementById('hb-user').value='';document.getElementById('hb-key').value='';setConnStatus('hb',false);loadAllOrders();}
+async function loadAllOrders(){
+  showError('');setLoading(true);
+  var orders=[];var ty=load('ty');var hb=load('hb');var fetches=[];
+  if(ty){fetches.push(fetch('/api/trendyol?sellerId='+encodeURIComponent(ty.sellerId)+'&apiKey='+encodeURIComponent(ty.apiKey)+'&apiSecret='+encodeURIComponent(ty.apiSecret)).then(function(r){return r.json();}).then(function(d){if(d.orders)orders=orders.concat(d.orders);}).catch(function(e){showError('Trendyol verisi alınamadı: '+e.message);}));}
+  if(hb){fetches.push(fetch('/api/hepsiburada?username='+encodeURIComponent(hb.username)+'&apiKey='+encodeURIComponent(hb.apiKey)).then(function(r){return r.json();}).then(function(d){if(d.orders)orders=orders.concat(d.orders);}).catch(function(e){showError('Hepsiburada verisi alınamadı: '+e.message);}));}
+  await Promise.allSettled(fetches);
+  TEMU_ORDERS.forEach(function(o){orders.push(o);});
+  orders.sort(function(a,b){return parseDate(b.date)-parseDate(a.date);});
+  ALL_ORDERS=orders;setLoading(false);renderOrders();
+  var now=new Date().toLocaleString('tr-TR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+  document.getElementById('last-update').textContent='Son güncelleme: '+now;
+}
+function parseDate(d){if(!d)return 0;var p=d.split('.');if(p.length===3)return new Date(p[2],p[1]-1,p[0]).getTime();return new Date(d).getTime()||0;}
+function setLoading(on){if(on){document.getElementById('orders-body').innerHTML='<tr class="loading-row"><td colspan="6"><span class="spinner"></span> Siparişler yükleniyor...</td></tr>';}}
+var STATUS_LABELS={new:'Yeni',prep:'Hazırlanıyor',cargo:'Kargoda',delivered:'Teslim edildi'};
+var STATUS_CLASSES={new:'s-new',prep:'s-prep',cargo:'s-cargo',delivered:'s-delivered'};
+var PLAT_CLASSES={Trendyol:'plat-ty',Hepsiburada:'plat-hb',Temu:'plat-tm'};
+var PLAT_COLORS={Trendyol:'var(--ty)',Hepsiburada:'var(--hb)',Temu:'var(--tm)'};
+function renderOrders(){
+  var filtered=ALL_ORDERS.filter(function(o){if(FILTER==='all')return true;if(FILTER==='new'||FILTER==='prep'||FILTER==='cargo'||FILTER==='delivered')return o.status===FILTER;return o.platform===FILTER;});
+  var tbody=document.getElementById('orders-body');
+  document.getElementById('s-total').textContent=ALL_ORDERS.length;
+  document.getElementById('s-new').textContent=ALL_ORDERS.filter(function(o){return o.status==='new';}).length;
+  document.getElementById('s-prep').textContent=ALL_ORDERS.filter(function(o){return o.status==='prep';}).length;
+  document.getElementById('s-cargo').textContent=ALL_ORDERS.filter(function(o){return o.status==='cargo';}).length;
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty"><p>Sipariş bulunamadı</p><small>Ayarlar\'dan API bilgilerinizi girin veya Temu siparişi ekleyin.</small></div></td></tr>';return;}
+  tbody.innerHTML=filtered.map(function(o){
+    var pc=PLAT_CLASSES[o.platform]||'';var pco=PLAT_COLORS[o.platform]||'#888';
+    var sc=STATUS_CLASSES[o.status]||'s-new';var sl=STATUS_LABELS[o.status]||o.status;
+    var price=typeof o.price==='number'?o.price.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺':'—';
+    var cargo=o.cargoCode&&o.cargoCode!=='—'?o.cargoCode:'<span style="color:var(--text3)">—</span>';
+    return '<tr><td style="color:var(--text2);font-size:12px;">'+(o.date||'—')+'</td><td><span class="cell-platform '+pc+'"><span class="plat-dot" style="background:'+pco+'"></span>'+o.platform+'</span></td><td class="cell-product" title="'+esc(o.product)+'">'+esc(o.product)+'<div class="cell-id">'+(o.id||'')+'</div></td><td class="cell-cargo">'+cargo+'</td><td class="cell-price">'+price+'</td><td><span class="cell-status '+sc+'">'+sl+'</span></td></tr>';
+  }).join('');
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function setFilter(f,el){FILTER=f;document.querySelectorAll('.filter-chip').forEach(function(c){c.classList.remove('active');});el.classList.add('active');renderOrders();}
+function addTemuOrder(){
+  var cargo=document.getElementById('t-cargo').value.trim();
+  var product=document.getElementById('t-product').value.trim();
+  var price=parseFloat(document.getElementById('t-price').value)||0;
+  var date=document.getElementById('t-date').value;
+  var status=document.getElementById('t-status').value;
+  if(!cargo){alert('Kargo takip kodu zorunludur.');return;}
+  if(!product){alert('Ürün adı zorunludur.');return;}
+  var d=date?new Date(date).toLocaleDateString('tr-TR'):new Date().toLocaleDateString('tr-TR');
+  var order={id:cargo,platform:'Temu',product:product,price:price,date:d,status:status,cargoCode:cargo};
+  TEMU_ORDERS.unshift(order);save('temu_orders',TEMU_ORDERS);
+  document.getElementById('t-cargo').value='';document.getElementById('t-product').value='';document.getElementById('t-price').value='';
+  document.getElementById('t-date').value=new Date().toISOString().split('T')[0];document.getElementById('t-status').value='new';
+  ALL_ORDERS.unshift(order);renderOrders();
+}
+function showError(msg){var el=document.getElementById('error-banner');if(msg){el.textContent=msg;el.classList.add('show');}else{el.classList.remove('show');}}
+</script>
+</body>
+</html>
